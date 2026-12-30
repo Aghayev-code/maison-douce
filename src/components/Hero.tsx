@@ -32,7 +32,7 @@ function HeroStill() {
             place && (
               <img
                 key={id + show}
-                src={`/images/${id}.webp`}
+                src={`${import.meta.env.BASE_URL}images/${id}.webp`}
                 alt=""
                 width={900}
                 height={900}

@@ -15,7 +15,7 @@ interface PictureProps {
 export function Picture({ name, alt, sizes, className = '' }: PictureProps) {
   const entry = images[name]
   if (!entry) throw new Error(`No image named "${name}". Add it to source-images and run npm run images.`)
-  const src = (w: number) => `/images/${name}-${w}.webp`
+  const src = (w: number) => `${import.meta.env.BASE_URL}images/${name}-${w}.webp`
 
   return (
     <img

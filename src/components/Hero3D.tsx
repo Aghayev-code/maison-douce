@@ -45,7 +45,7 @@ interface DessertProps {
 }
 
 function Dessert({ item, place, index, geometry, pointer, scroll }: DessertProps) {
-  const [map, shadowMap] = useTexture([`/images/${item.id}.webp`, `/images/${item.id}-shadow.webp`], (loaded) =>
+  const [map, shadowMap] = useTexture([`${import.meta.env.BASE_URL}images/${item.id}.webp`, `${import.meta.env.BASE_URL}images/${item.id}-shadow.webp`], (loaded) =>
     loaded.forEach((t) => {
       t.colorSpace = THREE.SRGBColorSpace
       t.anisotropy = 4
