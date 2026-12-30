@@ -1,0 +1,181 @@
+{
+  "custom-cake": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "gallery-1-wide": {
+    "width": 1344,
+    "height": 756,
+    "widths": [
+      480,
+      960,
+      1344
+    ]
+  },
+  "gallery-2-tall": {
+    "width": 864,
+    "height": 1152,
+    "widths": [
+      480,
+      864
+    ]
+  },
+  "gallery-3-square": {
+    "width": 1024,
+    "height": 1024,
+    "widths": [
+      480,
+      960,
+      1024
+    ]
+  },
+  "gallery-4-tall": {
+    "width": 1500,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1500
+    ]
+  },
+  "gallery-5-square": {
+    "width": 2000,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1600
+    ]
+  },
+  "gallery-6-wide": {
+    "width": 2000,
+    "height": 1125,
+    "widths": [
+      480,
+      960,
+      1600
+    ]
+  },
+  "product-truffles": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "category-cakes": {
+    "width": 1500,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1500
+    ]
+  },
+  "category-chocolates": {
+    "width": 1500,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1500
+    ]
+  },
+  "category-macarons": {
+    "width": 1500,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1500
+    ]
+  },
+  "category-pastries": {
+    "width": 1500,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1500
+    ]
+  },
+  "philosophy-chef": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "product-bonbon-box": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "product-chocolate-cake": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "product-macaron-selection": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "product-pistachio-eclair": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "product-raspberry-cake": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "product-rose-macarons": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  },
+  "product-strawberry-tart": {
+    "width": 1598,
+    "height": 2000,
+    "widths": [
+      480,
+      960,
+      1598
+    ]
+  }
+}
