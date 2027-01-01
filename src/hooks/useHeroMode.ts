@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export type HeroMode = 'static' | 'light' | 'full'
 
@@ -14,25 +14,33 @@ function hasWebGL() {
   }
 }
 
+const isWide = () => matchMedia('(min-width: 1024px)').matches
+
 function detect(): HeroMode {
   const nav = navigator as DeviceNavigator
   const weak =
     (nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency ?? 8) < 4 || nav.connection?.saveData === true
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   if (calm || weak || !hasWebGL()) return 'static'
-  return matchMedia('(min-width: 1024px)').matches ? 'full' : 'light'
+  return isWide() ? 'full' : 'light'
 }
 
 /** Decides how much hero a device gets. `downgrade` drops to still images. */
 export function useHeroMode() {
   const [mode, setMode] = useState<HeroMode>(detect)
+  const [wide, setWide] = useState(isWide)
 
   useEffect(() => {
     const queries = [matchMedia('(min-width: 1024px)'), matchMedia('(prefers-reduced-motion: reduce)')]
-    const update = () => setMode(detect())
+    const update = () => {
+      setMode(detect())
+      setWide(isWide())
+    }
     queries.forEach((q) => q.addEventListener('change', update))
     return () => queries.forEach((q) => q.removeEventListener('change', update))
   }, [])
 
-  return { mode, downgrade: () => setMode('static') }
+  const downgrade = useCallback(() => setMode('static'), [])
+
+  return { mode, wide, downgrade }
 }

@@ -5,15 +5,17 @@
  * Files in source-images/interim fill a slot only until a final picture exists.
  * hero-*.png must already have a transparent background.
  */
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises'
 import { parse } from 'node:path'
 import sharp from 'sharp'
 
 const SRC = 'source-images'
 const OUT = 'public/images'
 const MANIFEST = 'src/data/images.json'
-const WIDTHS = [480, 960, 1600]
+const WIDTHS = [480, 800, 1200, 1600]
+const HERO_WIDTHS = [480, 640, 900]
 
+await rm(OUT, { recursive: true, force: true })
 await mkdir(OUT, { recursive: true })
 const manifest = JSON.parse(await readFile(MANIFEST, 'utf8').catch(() => '{}'))
 const list = async (dir) =>
@@ -27,7 +29,9 @@ async function dessert(file, name) {
   const clear = { r: 0, g: 0, b: 0, alpha: 0 }
   const square = await sharp(cut).resize(860, 860, { fit: 'contain', background: clear })
     .extend({ top: 20, bottom: 20, left: 20, right: 20, background: clear }).png().toBuffer()
-  await sharp(square).webp({ quality: 84, alphaQuality: 90 }).toFile(`${OUT}/${name}.webp`)
+  await Promise.all(
+    HERO_WIDTHS.map((w) => sharp(square).resize(w).webp({ quality: 80, alphaQuality: 85 }).toFile(`${OUT}/${name}-${w}.webp`)),
+  )
 
   // Soft cast shadow: the silhouette in espresso, padded by 15% and blurred.
   const alpha = await sharp(square).resize(197, 197).extractChannel('alpha').toBuffer()
@@ -42,7 +46,7 @@ async function photo(file, name) {
   const image = sharp(`${SRC}/${file}`).rotate()
   const { data, info } = await image.toBuffer({ resolveWithObject: true })
   const widths = [...new Set(WIDTHS.map((w) => Math.min(w, info.width)))]
-  await Promise.all(widths.map((w) => sharp(data).resize(w).webp({ quality: 78 }).toFile(`${OUT}/${name}-${w}.webp`)))
+  await Promise.all(widths.map((w) => sharp(data).resize(w).webp({ quality: 74 }).toFile(`${OUT}/${name}-${w}.webp`)))
   manifest[name] = { width: info.width, height: info.height, widths }
 }
 

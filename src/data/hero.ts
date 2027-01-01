@@ -27,3 +27,10 @@ export const heroDesserts: HeroDessert[] = [
   { id: 'hero-pistachio', wide: { x: 0.415, y: -0.3, size: 0.36 }, depth: 1.5, tilt: -0.12 },
   { id: 'hero-macarons', wide: { x: 0.095, y: -0.335, size: 0.27 }, narrow: { x: 0.33, y: 0.09, size: 0.34 }, depth: 1.8, tilt: 0.1 },
 ]
+
+const file = (name: string) => `${import.meta.env.BASE_URL}images/${name}.webp`
+
+/** The still and the WebGL texture use the same file, so it downloads once. */
+export const heroImage = (item: HeroDessert, wide: boolean) =>
+  file(`${item.id}-${wide ? (item.wide.size > 0.5 ? 900 : 640) : 480}`)
+export const heroShadow = (item: HeroDessert) => file(`${item.id}-shadow`)

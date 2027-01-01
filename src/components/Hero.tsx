@@ -1,62 +1,70 @@
-import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { site } from '../config/site'
-import { heroDesserts } from '../data/hero'
+import { heroDesserts, heroImage } from '../data/hero'
 import { useHeroMode } from '../hooks/useHeroMode'
 import { gsap, MOTION_OK, SplitText, useGSAP } from '../lib/gsap'
 
 const Hero3D = lazy(() => import('./Hero3D'))
 
-/** If WebGL or a texture fails, the hero falls back to stills instead of breaking. */
-class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  componentDidCatch() {
-    this.props.onError()
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
-}
-
-function HeroStill() {
+/** The same composition as still pictures: shown at once, and kept where 3D is not wanted. */
+function HeroStill({ wide, hidden }: { wide: boolean; hidden: boolean }) {
   return (
-    <div aria-hidden className="absolute inset-0 [container-type:size]">
-      {heroDesserts.map(({ id, wide, narrow, tilt }) =>
-        [
-          { place: narrow, show: 'lg:hidden' },
-          { place: wide, show: 'hidden lg:block' },
-        ].map(
-          ({ place, show }) =>
-            place && (
-              <img
-                key={id + show}
-                src={`${import.meta.env.BASE_URL}images/${id}.webp`}
-                alt=""
-                width={900}
-                height={900}
-                decoding="async"
-                className={`absolute -translate-x-1/2 -translate-y-1/2 drop-shadow-dessert ${show}`}
-                style={{
-                  left: `${50 + place.x * 100}%`,
-                  top: `${50 - place.y * 100}%`,
-                  width: `${place.size * 100}cqmin`,
-                  height: 'auto',
-                  rotate: `${-tilt}rad`,
-                }}
-              />
-            ),
-        ),
-      )}
+    <div
+      aria-hidden
+      className={`absolute inset-0 [container-type:size] motion-safe:animate-[arrive_1.1s_var(--ease-silk)_both] ${hidden ? 'invisible transition-[visibility] delay-500' : ''}`}
+    >
+      {heroDesserts.map((item) => {
+        const place = wide ? item.wide : item.narrow
+        return (
+          place && (
+            <img
+              key={item.id}
+              src={heroImage(item, wide)}
+              crossOrigin="anonymous"
+              fetchPriority="high"
+              alt=""
+              width={900}
+              height={900}
+              decoding="async"
+              className="absolute -translate-x-1/2 -translate-y-1/2 drop-shadow-dessert"
+              style={{
+                left: `${50 + place.x * 100}%`,
+                top: `${50 - place.y * 100}%`,
+                width: `${place.size * 100}cqmin`,
+                height: 'auto',
+                rotate: `${-item.tilt}rad`,
+              }}
+            />
+          )
+        )
+      })}
     </div>
   )
+}
+
+/** True once the page has loaded and the browser is idle, so 3D never delays the first view. */
+function useIdle() {
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    let timer = 0
+    const start = () => {
+      timer = window.setTimeout(() => setIdle(true), 200)
+    }
+    if (document.readyState === 'complete') start()
+    else window.addEventListener('load', start, { once: true })
+    return () => {
+      window.removeEventListener('load', start)
+      clearTimeout(timer)
+    }
+  }, [])
+  return idle
 }
 
 export function Hero() {
   const root = useRef<HTMLElement>(null)
   const scroll = useRef(0)
-  const { mode, downgrade } = useHeroMode()
+  const { mode, wide, downgrade } = useHeroMode()
+  const idle = useIdle()
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
 
@@ -95,25 +103,13 @@ export function Hero() {
       ref={root}
       className="sticky top-0 z-0 h-svh min-h-[40rem] overflow-hidden bg-cocoa text-ivory lg:min-h-[36rem]"
     >
-      {mode === 'static' ? (
-        <HeroStill />
-      ) : (
-        <SceneBoundary onError={downgrade}>
+      <HeroStill wide={wide} hidden={ready && mode !== 'static'} />
+      {mode !== 'static' && idle && (
+        <div className={`absolute inset-0 transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}>
           <Suspense fallback={null}>
             <Hero3D key={mode} light={mode === 'light'} scroll={scroll} onReady={onReady} onSlow={downgrade} />
           </Suspense>
-          <div
-            role="status"
-            className={`pointer-events-none absolute top-[28%] left-1/2 w-40 -translate-x-1/2 text-center text-sm transition-opacity duration-700 lg:top-1/2 lg:left-[74%] ${
-              ready ? 'opacity-0' : 'opacity-100'
-            }`}
-          >
-            {!ready && 'Setting the table'}
-            <span className="mt-3 block h-px overflow-hidden bg-ivory/20">
-              {!ready && <span className="block h-full animate-[load_1.6s_ease-in-out_infinite] bg-ivory" />}
-            </span>
-          </div>
-        </SceneBoundary>
+        </div>
       )}
 
       <div className="shell pointer-events-none relative flex h-full flex-col justify-end pb-10 lg:justify-center lg:pt-16 lg:pb-0">
