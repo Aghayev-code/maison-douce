@@ -3,6 +3,7 @@ import { createRoot, extend, useFrame, useThree, type ReconcilerRoot } from '@re
 import { PerformanceMonitor, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { heroDesserts, heroImage, heroShadow, type HeroDessert, type Placement } from '../data/hero'
+import { DEPTH_GRID, heroDepth } from '../data/heroDepth'
 import { gsap } from '../lib/gsap'
 
 // Only what the scene uses. <Canvas> would register, and ship, all of three.js.
@@ -26,21 +27,30 @@ interface Hero3DProps {
 
 const CAMERA_Z = 10
 const FOV = 30
+/** How far each dessert turns from side to side by itself, in radians. Phones have no pointer, so they get more. */
+const SWAY = 0.24
 /** Visible height of the scene at the back wall, z = 0 */
 const VIEW_HEIGHT = 2 * CAMERA_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2))
 
-/** A shallow dome: the render gains real relief, so tilting it shows parallax. */
-function useReliefGeometry(segments: number) {
+/** Height of the relief as a fraction of a dessert's width */
+const RELIEF = 0.32
+
+/** The picture bent over its height map, so turning it shows its sides and real overlap. */
+function useReliefGeometry(id: string, light: boolean) {
   const geometry = useMemo(() => {
-    const plane = new THREE.PlaneGeometry(1, 1, segments, segments)
-    const position = plane.attributes.position
+    const bytes = atob(heroDepth[id])
+    const step = light ? 2 : 1
+    const n = Math.floor((DEPTH_GRID - 1) / step)
+    const plane = new THREE.PlaneGeometry(1, 1, n, n)
+    const { position } = plane.attributes
     for (let i = 0; i < position.count; i++) {
-      const r = Math.min(1, Math.hypot(position.getX(i), position.getY(i)) * 2)
-      position.setZ(i, 0.2 * Math.sqrt(1 - r * r))
+      const u = Math.round((position.getX(i) + 0.5) * (DEPTH_GRID - 1))
+      const v = Math.round((0.5 - position.getY(i)) * (DEPTH_GRID - 1))
+      position.setZ(i, (bytes.charCodeAt(v * DEPTH_GRID + u) / 255 - 0.5) * RELIEF)
     }
     plane.computeVertexNormals()
     return plane
-  }, [segments])
+  }, [id, light])
   useEffect(() => () => geometry.dispose(), [geometry])
   return geometry
 }
@@ -50,12 +60,12 @@ interface DessertProps {
   light: boolean
   place: Placement
   index: number
-  geometry: THREE.BufferGeometry
   pointer: RefObject<{ x: number; y: number }>
   scroll: RefObject<number>
 }
 
-function Dessert({ item, light, place, index, geometry, pointer, scroll }: DessertProps) {
+function Dessert({ item, light, place, index, pointer, scroll }: DessertProps) {
+  const geometry = useReliefGeometry(item.id, light)
   const [map, shadowMap] = useTexture([heroImage(item, !light), heroShadow(item)], (loaded) =>
     loaded.forEach((t) => {
       t.colorSpace = THREE.SRGBColorSpace
@@ -91,14 +101,14 @@ function Dessert({ item, light, place, index, geometry, pointer, scroll }: Desse
     const s = scroll.current
     const p = pointer.current
 
-    const float = Math.sin(time * 0.55 + phase) * 0.055 * m
-    const x = homeX + p.x * 0.09 * item.depth
-    const y = homeY + float + p.y * 0.06 * item.depth + s * (0.5 + item.depth * 0.75)
+    const float = Math.sin(time * 0.55 + phase) * 0.09 * m
+    const x = homeX + p.x * 0.2 * item.depth
+    const y = homeY + float + p.y * 0.13 * item.depth + s * (0.5 + item.depth * 1.1)
 
     body.current.position.set(x, y, item.depth)
     body.current.rotation.set(
-      -p.y * 0.16 + s * 0.25,
-      p.x * 0.24 + Math.sin(time * 0.35 + phase) * 0.05 * m,
+      -p.y * 0.2 + Math.cos(time * 0.5 + phase) * 0.1 * m + s * 0.5,
+      p.x * 0.27 + Math.sin(time * 0.6 + phase) * (light ? 0.36 : SWAY) * m,
       item.tilt + Math.sin(time * 0.4 + phase) * 0.02 * m + s * item.tilt * 1.5,
     )
 
@@ -115,12 +125,13 @@ function Dessert({ item, light, place, index, geometry, pointer, scroll }: Desse
         <planeGeometry />
         <meshBasicMaterial ref={shadowMaterial} map={shadowMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh ref={body} geometry={geometry} scale={diameter} renderOrder={10 + index}>
+      {/* Depth is cleared first: a dessert hides its own far side, never its neighbours. */}
+      <mesh ref={body} onBeforeRender={(renderer) => renderer.clearDepth()} geometry={geometry} scale={diameter} renderOrder={10 + index}>
         <meshStandardMaterial
           map={map}
           transparent
-          depthWrite={false}
-          roughness={0.75}
+          alphaTest={0.02}
+          roughness={0.5}
           toneMapped={false}
         />
       </mesh>
@@ -129,7 +140,6 @@ function Dessert({ item, light, place, index, geometry, pointer, scroll }: Desse
 }
 
 function Scene({ light, scroll, onReady }: Omit<Hero3DProps, 'onSlow'>) {
-  const geometry = useReliefGeometry(light ? 16 : 32)
   const pointer = useRef({ x: 0, y: 0 })
 
   // Ready once the textures have really been drawn.
@@ -162,7 +172,7 @@ function Scene({ light, scroll, onReady }: Omit<Hero3DProps, 'onSlow'>) {
         const place = light ? item.narrow : item.wide
         return (
           place && (
-            <Dessert key={item.id} item={item} light={light} place={place} index={i} geometry={geometry} pointer={pointer} scroll={scroll} />
+            <Dessert key={item.id} item={item} light={light} place={place} index={i} pointer={pointer} scroll={scroll} />
           )
         )
       })}
@@ -187,6 +197,7 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 export default function Hero3D({ light, scroll, onReady, onSlow }: Hero3DProps) {
   const host = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
+  const declines = useRef(0)
   const [dpr, setDpr] = useState(light ? 1.5 : 1.75)
   const [root, setRoot] = useState<ReconcilerRoot<HTMLCanvasElement> | null>(null)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
@@ -234,7 +245,11 @@ export default function Hero3D({ light, scroll, onReady, onSlow }: Hero3DProps) 
         if (!live) return
         configured.render(
           <SceneBoundary onError={onSlow}>
-            <PerformanceMonitor onDecline={() => setDpr(1)} flipflops={2} onFallback={onSlow}>
+            <PerformanceMonitor
+              // Sharpness goes first. Only a device that still cannot keep 20 fps loses the 3D.
+              bounds={() => [20, Infinity]}
+              onDecline={() => (++declines.current > 2 ? onSlow() : setDpr(1))}
+            >
               <Suspense fallback={null}>
                 <Scene light={light} scroll={scroll} onReady={onReady} />
               </Suspense>
